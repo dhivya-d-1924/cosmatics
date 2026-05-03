@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glowify – Shop</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { playfair:['"Playfair Display"','serif'], dm:['"DM Sans"','sans-serif'] },
+      colors: { pink:{ DEFAULT:'#E91E8C', light:'#FF6BB5', pale:'#FFF0F8', mid:'#FCE4F3' }, dark:'#1A1A2E' },
+      boxShadow: { card:'0 4px 24px rgba(233,30,140,0.08)', hover:'0 12px 40px rgba(233,30,140,0.22)' },
+    }
+  }
+}
+</script>
+<style>
+  *{ box-sizing:border-box; }
+  body{ font-family:'DM Sans',sans-serif; background:#FAFAFA; }
+
+  /* ── Product card hover ── */
+  .product-card:hover .pimg{ transform:scale(1.1) translateY(-4px); }
+  .product-card:hover .img-overlay{ opacity:1; }
+  .product-card:hover .quick-view{ transform:translateY(0); }
+  .pimg{ transition:transform .4s cubic-bezier(.22,.68,0,1.2); }
+  .img-overlay{ transition:opacity .3s; }
+  .quick-view{ transform:translateY(10px); transition:transform .25s; }
+  .add-btn.added{ background:#10B981!important; }
+  .wish-btn.active svg{ fill:#E91E8C; stroke:#E91E8C; }
+
+  .search-bar {
+    flex: 0 0 260px;
+    display: flex; align-items: center; gap: 8px;
+    background: #F8F4F7; border: 1.5px solid var(--border);
+    border-radius: 24px; padding: 8px 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-bar:focus-within { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(233,30,140,0.1); }
+  .search-bar input { border: none; background: transparent; font-size: 14px; font-family: 'DM Sans', sans-serif; color: var(--text); outline: none; width: 100%; }
+  .search-bar svg { color: var(--muted); flex-shrink: 0; }
+
+  /* ── Shop dropdown ── */
+  .shop-wrap:hover .shop-drop{ display:block; }
+  .shop-drop{ display:none; animation:fd .18s ease; }
+  @keyframes fd{ from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+
+  /* ── Category item hover highlight ── */
+  .cat-item{ transition:background .15s,color .15s; }
+  .cat-item:hover,.cat-item.active{ background:#FCE4F3; color:#E91E8C; }
+  .cat-item.active{ font-weight:600; }
+
+  /* ── Sidebar accordion ── */
+  .acc-body{ overflow:hidden; transition:max-height .3s ease,opacity .3s; max-height:300px; opacity:1; }
+  .acc-body.closed{ max-height:0; opacity:0; }
+  .acc-chevron{ transition:transform .25s; }
+  .acc-row.open .acc-chevron{ transform:rotate(180deg); }
+
+  /* ── Sort dropdown ── */
+  .sort-drop{ display:none; animation:fd .15s ease; }
+  .sort-wrap.open .sort-drop{ display:block; }
+
+  /* ── Mobile filter drawer ── */
+  .drawer{ transform:translateX(-110%); transition:transform .32s cubic-bezier(.4,0,.2,1); }
+  .drawer.open{ transform:translateX(0); }
+  .doverlay{ opacity:0; pointer-events:none; transition:opacity .3s; }
+  .doverlay.open{ opacity:1; pointer-events:auto; }
+
+  /* ── Category pill bar ── */
+  .pill-bar::-webkit-scrollbar{ display:none; }
+  .pill-bar{ -ms-overflow-style:none; scrollbar-width:none; }
+  .cpill{ border:1.5px solid #FCE4F3; background:#fff; color:#555; transition:all .2s; }
+  .cpill:hover,.cpill.active{ background:#E91E8C; color:#fff; border-color:#E91E8C; }
+
+  /* ── Toast ── */
+  .toast{
+    position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#1A1A2E; color:#fff; padding:11px 22px; border-radius:40px;
+    font-size:13px; font-weight:500; display:flex; align-items:center; gap:10px;
+    opacity:0; transition:all .3s; z-index:9999; pointer-events:none; white-space:nowrap;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .tdot{ width:8px; height:8px; border-radius:50%; background:#E91E8C; flex-shrink:0; }
+
+  /* ── Active filter chips ── */
+  .chip{ display:flex; align-items:center; gap:6px; padding:3px 10px; border-radius:99px;
+    background:#FFF0F8; border:1.5px solid #E91E8C; color:#E91E8C; font-size:12px; font-weight:600; }
+</style>
+</head>
+<body class="font-dm text-gray-800">
+
+<!-- ═══════════════════════════════════════════════════
+     NAVBAR  (matches Figma exactly)
+════════════════════════════════════════════════════ -->
+<header class="fixed top-0 left-0 w-full z-50 bg-white shadow-sm border-b border-pink-mid">
+  <div class="max-w-[1400px] mx-auto flex items-center h-[68px] px-4 lg:px-8 gap-4">
+
+    <!-- Logo -->
+    <a href="index.html" class="shrink-0 flex items-center">
+      <img src="images/ChatGPT_Image_Feb_19__2026__01_33_43_PM-removebg-preview.png"
+     class="w-24 h-auto object-contain">
+    </a>
+
+    <!-- Search bar (hidden xs) -->
+    <div class="hidden sm:flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 w-52 md:w-72 focus-within:border-[#E91E8C] focus-within:shadow-[0_0_0_3px_rgba(233,30,140,0.08)] transition-all ml-2">
+      <svg class="text-gray-400 shrink-0" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input id="searchInput" type="text" placeholder="Search skincare..."
+        class="bg-transparent border-none outline-none text-sm w-full text-gray-700 placeholder-gray-400 font-dm">
+    </div>
+
+    <!-- Desktop Nav -->
+    <nav class="hidden lg:flex items-center gap-6 ml-6">
+      <a href="index.html" class="text-[15px] font-medium text-gray-700 hover:text-[#E91E8C] transition-colors">Home</a>
+
+      <!-- ── SHOP with Category dropdown (matches Figma) ── -->
+      <div class="shop-wrap relative">
+        <a href="shop.html" class="text-[15px] font-semibold text-[#E91E8C] flex items-center gap-1 pb-1 border-b-2 border-[#E91E8C]">
+          Shop
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </a>
+        <!-- Dropdown — exactly like Figma: "Category" header + list with arrows -->
+        <div class="shop-drop absolute top-[calc(100%+14px)] left-1/2 -translate-x-1/2 bg-white border border-gray-100 rounded-2xl shadow-xl z-50 w-[280px] overflow-hidden">
+          <div class="px-5 pt-4 pb-2">
+            <p class="text-base font-semibold text-dark">Category</p>
+          </div>
+          <ul class="pb-3">
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('eye-makeup')" data-cat="eye-makeup">
+              <span class="text-[15px]">Eye Makeup</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('fragrance')" data-cat="fragrance">
+              <span class="text-[15px]">Fragrance</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('hair-care')" data-cat="hair-care">
+              <span class="text-[15px]">Hair Care</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('lipstick')" data-cat="lipstick">
+              <span class="text-[15px]">Lipsticks</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('nails')" data-cat="nails">
+              <span class="text-[15px]">Nails</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+            <li class="cat-item flex items-center justify-between px-5 py-3 cursor-pointer rounded-lg mx-2"
+                onclick="setCategory('skincare')" data-cat="skincare">
+              <span class="text-[15px]">Skincare</span>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </li>
+          </ul>
+          <div class="border-t border-gray-100 mx-4 mb-3 pt-2">
+            <button onclick="setCategory('all')" class="w-full text-center text-sm font-semibold text-[#E91E8C] py-2 hover:bg-pink-pale rounded-lg transition-colors">View All Products</button>
+          </div>
+        </div>
+      </div>
+
+      <a href="offers.html" class="text-[15px] font-medium text-gray-700 hover:text-[#E91E8C] transition-colors">Offers</a>
+      <a href="about.html" class="text-[15px] font-medium text-gray-700 hover:text-[#E91E8C] transition-colors">About</a>
+      <a href="contact.html" class="text-[15px] font-medium text-gray-700 hover:text-[#E91E8C] transition-colors">Contact</a>
+    </nav>
+
+    <!-- Icons right -->
+    <div class="flex items-center gap-2 ml-auto">
+      <!-- Mobile search toggle -->
+      <button class="sm:hidden w-9 h-9 rounded-full border border-gray-200 bg-white flex items-center justify-center" onclick="toggleMobileSearch()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      </button>
+
+      <!-- Cart -->
+      <a href="cart.html" class="relative w-10 h-10 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center hover:border-[#E91E8C] hover:bg-pink-pale transition-all">
+        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.6 13h11.4l2-8H6"/></svg>
+        <span class="badge absolute -top-1 -right-1 bg-[#E91E8C] text-white text-[9px] font-bold w-[18px] h-[18px] rounded-full flex items-center justify-center leading-none">3</span>
+      </a>
+
+      <!-- Heart -->
+      <button class="w-10 h-10 rounded-full border-2 border-[#E91E8C] bg-pink-pale flex items-center justify-center hover:bg-pink-mid transition-all">
+        <svg width="17" height="17" fill="#E91E8C" stroke="#E91E8C" stroke-width="2" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.5 1-1a5.5 5.5 0 000-7.8z"/></svg>
+      </button>
+
+      <!-- User -->
+      <a href="login.html" class="w-10 h-10 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center hover:border-[#E91E8C] hover:bg-pink-pale transition-all">
+        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+
+      <!-- Mobile filter -->
+      <button class="lg:hidden w-10 h-10 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center hover:border-[#E91E8C] transition-all" onclick="openDrawer()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+      </button>
+
+      <!-- Hamburger -->
+      <button class="lg:hidden w-10 h-10 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center" onclick="toggleNav()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile search bar -->
+  <div id="mobileSearch" class="hidden sm:hidden px-4 pb-3">
+    <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-full px-4 py-2.5 focus-within:border-[#E91E8C] transition-all">
+      <svg class="text-gray-400 shrink-0" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input id="mobileSearchInput" type="text" placeholder="Search skincare..."
+        class="bg-transparent border-none outline-none text-sm w-full text-gray-700 placeholder-gray-400 font-dm">
+    </div>
+  </div>
+
+  <!-- Mobile nav menu -->
+  <div id="mobileNav" class="hidden lg:hidden flex-col bg-white border-t border-gray-100">
+    <a href="index.html" class="px-5 py-3 text-sm font-medium border-b border-gray-100 hover:text-[#E91E8C] hover:bg-pink-pale transition-colors">Home</a>
+
+    <!-- Mobile Shop accordion -->
+    <div>
+      <button onclick="toggleMobileShop()" class="w-full flex justify-between items-center px-5 py-3 text-sm font-semibold text-[#E91E8C] border-b border-gray-100 hover:bg-pink-pale transition-colors">
+        Shop — Categories
+        <svg id="mShopChev" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="transition:.25s"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="mShopBody" class="hidden bg-pink-pale px-5 py-3 border-b border-gray-100">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">Category</p>
+        <div class="grid grid-cols-2 gap-1">
+          <a onclick="setCategory('eye-makeup');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">👁️ Eye Makeup</a>
+          <a onclick="setCategory('fragrance');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">🌸 Fragrance</a>
+          <a onclick="setCategory('hair-care');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">💆 Hair Care</a>
+          <a onclick="setCategory('lipstick');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">💄 Lipsticks</a>
+          <a onclick="setCategory('nails');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">💅 Nails</a>
+          <a onclick="setCategory('skincare');closeNav()" class="text-sm py-1.5 text-gray-700 hover:text-[#E91E8C] cursor-pointer">🧴 Skincare</a>
+        </div>
+        <a onclick="setCategory('all');closeNav()" class="mt-2 inline-block text-sm font-bold text-[#E91E8C]">All Products →</a>
+      </div>
+    </div>
+
+    <a href="offers.html" class="px-5 py-3 text-sm font-medium border-b border-gray-100 hover:text-[#E91E8C] hover:bg-pink-pale transition-colors">Offers</a>
+    <a href="about.html" class="px-5 py-3 text-sm font-medium border-b border-gray-100 hover:text-[#E91E8C] hover:bg-pink-pale transition-colors">About</a>
+    <a href="contact.html" class="px-5 py-3 text-sm font-medium hover:text-[#E91E8C] hover:bg-pink-pale transition-colors">Contact</a>
+  </div>
+</header>
+
+
+<!-- ═══════════════════════════════════════════════════
+     MOBILE DRAWER OVERLAY
+════════════════════════════════════════════════════ -->
+<div id="dOverlay" class="doverlay fixed inset-0 bg-black/40 z-[60]" onclick="closeDrawer()"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     MOBILE FILTER DRAWER  (matches Figma sidebar)
+════════════════════════════════════════════════════ -->
+<aside id="filterDrawer" class="drawer fixed top-0 left-0 h-full w-[300px] bg-white z-[70] shadow-2xl flex flex-col overflow-y-auto">
+  <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+    <div class="flex items-center gap-2 text-base font-semibold text-dark">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+      Filter
+    </div>
+    <button onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-pink-pale border border-pink-mid flex items-center justify-center hover:border-[#E91E8C] transition-all">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="flex-1 px-5 py-3" id="drawerFilters"></div>
+  <div class="px-5 pb-6 pt-3 border-t border-gray-100 bg-white sticky bottom-0 flex gap-3">
+    <button onclick="clearAll()" class="flex-1 py-2.5 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-[#E91E8C] hover:text-[#E91E8C] transition-all">Clear All</button>
+    <button onclick="closeDrawer()" class="flex-1 py-2.5 rounded-xl bg-[#E91E8C] text-white text-sm font-semibold hover:bg-[#c91579] transition-all">Apply</button>
+  </div>
+</aside>
+
+
+<!-- ═══════════════════════════════════════════════════
+     MAIN PAGE LAYOUT
+════════════════════════════════════════════════════ -->
+<div class="max-w-[1400px] mx-auto flex gap-6 px-4 lg:px-8 pt-[76px] pb-14">
+
+  <!-- ── DESKTOP SIDEBAR (matches Figma exactly) ── -->
+  <aside class="hidden lg:flex flex-col gap-0 w-[240px] shrink-0 h-fit sticky top-[84px]">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-card p-6">
+
+      <!-- Filter header -->
+      <div class="flex items-center gap-2 text-base font-semibold text-dark mb-5">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+        Filter
+      </div>
+
+      <div id="sidebarFilters"></div>
+
+      <button onclick="clearAll()" class="mt-2 w-full py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-500 hover:border-[#E91E8C] hover:text-[#E91E8C] transition-all">Clear All</button>
+    </div>
+  </aside>
+
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="flex-1 min-w-0 mt-4">
+
+    <!-- Top bar: title + count + sort -->
+    <div class="flex flex-wrap justify-between items-start sm:items-center gap-3 mb-5">
+      <div>
+        <h1 id="pageTitle" class="font-playfair text-2xl sm:text-3xl font-bold text-dark">All Products</h1>
+        <p id="countLabel" class="text-xs text-gray-400 mt-0.5">Showing 13 products</p>
+      </div>
+
+      <!-- Sort dropdown -->
+      <div class="sort-wrap relative shrink-0">
+        <button onclick="this.closest('.sort-wrap').classList.toggle('open')"
+          class="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl bg-white text-sm font-semibold text-gray-700 hover:border-[#E91E8C] hover:text-[#E91E8C] transition-all shadow-sm">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="9" y2="18"/></svg>
+          <span id="sortLabel">Sort By</span>
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="sort-drop absolute top-[calc(100%+6px)] right-0 bg-white border border-gray-100 rounded-xl shadow-xl min-w-[200px] z-50 overflow-hidden">
+          <a onclick="doSort('recommended')" class="block px-4 py-3 text-sm text-gray-700 hover:bg-pink-pale hover:text-[#E91E8C] cursor-pointer transition-colors">Recommended</a>
+          <a onclick="doSort('top-rated')" class="block px-4 py-3 text-sm text-gray-700 hover:bg-pink-pale hover:text-[#E91E8C] cursor-pointer transition-colors">⭐ Top Rated</a>
+          <a onclick="doSort('low-high')" class="block px-4 py-3 text-sm text-gray-700 hover:bg-pink-pale hover:text-[#E91E8C] cursor-pointer transition-colors">Price: Low → High</a>
+          <a onclick="doSort('high-low')" class="block px-4 py-3 text-sm text-gray-700 hover:bg-pink-pale hover:text-[#E91E8C] cursor-pointer transition-colors">Price: High → Low</a>
+          <a onclick="doSort('offers')" class="block px-4 py-3 text-sm text-gray-700 hover:bg-pink-pale hover:text-[#E91E8C] cursor-pointer transition-colors">🔥 Best Offers</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active filter chips -->
+    <div id="chipBar" class="hidden flex-wrap gap-2 mb-4"></div>
+
+    <!-- Product Grid -->
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-5"></div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="hidden text-center py-24">
+      <div class="text-5xl mb-4">🔍</div>
+      <p class="text-gray-500 font-semibold text-lg">No products found.</p>
+      <p class="text-gray-400 text-sm mt-1 mb-5">Try changing filters or browse all products.</p>
+      <button onclick="setCategory('all');clearAll()"
+        class="px-6 py-2.5 bg-[#E91E8C] text-white rounded-xl text-sm font-semibold hover:bg-[#c91579] transition-all">
+        View All Products
+      </button>
+    </div>
+
+    <!-- Load more -->
+    <div class="flex justify-center mt-8">
+      <button class="px-8 py-3 border-2 border-gray-200 rounded-xl bg-white text-sm font-semibold text-gray-700 hover:border-[#E91E8C] hover:text-[#E91E8C] transition-all">
+        Load More
+      </button>
+    </div>
+
+    <!-- Newsletter -->
+    <div class="relative mt-14 bg-gradient-to-r from-[#FF6BB5] via-[#E91E8C] to-[#C2185B] rounded-3xl overflow-hidden">
+      <div class="absolute -top-10 right-52 w-72 h-72 bg-white/[0.06] rounded-full pointer-events-none hidden md:block"></div>
+      <div class="flex flex-col md:flex-row items-center gap-6 px-6 md:px-12 py-10 md:py-0 md:min-h-[210px]">
+        <div class="hidden md:block w-[190px] xl:w-[220px] shrink-0 self-end">
+          <img src="images/ChatGPT_Image_Feb_23__2026__12_36_30_PM-removebg-preview.png" alt="" class="w-full block">
+        </div>
+        <div class="flex-1 text-center md:text-left">
+          <h2 class="font-playfair text-2xl md:text-[26px] font-bold text-white mb-2">Join our Beauty Circle</h2>
+          <p class="text-sm text-white/85 mb-5 leading-relaxed">Be first to know about new arrivals, exclusive discounts &amp; flash sales.</p>
+          <div class="flex flex-col sm:flex-row gap-2.5 max-w-[360px] mx-auto md:mx-0">
+            <input type="email" placeholder="Enter your email"
+              class="flex-1 px-4 py-3 rounded-xl border-none text-sm font-dm outline-none bg-white/90 placeholder-gray-400">
+            <button class="px-6 py-3 rounded-xl bg-dark text-white font-bold text-sm hover:bg-white hover:text-[#E91E8C] transition-all cursor-pointer font-dm whitespace-nowrap">Subscribe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════════ -->
+<footer class="bg-gradient-to-r from-pink-600 to-pink-500 text-white pt-14 pb-8 relative mt-8">
+  <div class="absolute top-0 w-full pointer-events-none">
+    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" class="w-full h-10 md:h-16">
+      <path fill="#FAFAFA" d="M0,50C300,90,600,0,900,55,1200,110,1440,20,1440,20V0H0Z"/>
+    </svg>
+  </div>
+  <div class="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 px-4 lg:px-8">
+    <div class="col-span-2 md:col-span-1">
+      <div class="font-playfair text-2xl font-bold mb-2 italic">1Glow<span class="text-pink-100 not-italic">ify</span></div>
+      <p class="text-sm text-white/80">Chennai – 600800</p>
+      <p class="text-sm text-white/80 mt-1">hello@glowify.in</p>
+    </div>
+    <div>
+      <h3 class="font-semibold mb-3 text-sm">Quick Links</h3>
+      <ul class="text-sm space-y-2 text-white/80">
+        <li class="hover:text-white cursor-pointer">Shop</li>
+        <li class="hover:text-white cursor-pointer">Offers</li>
+        <li class="hover:text-white cursor-pointer">About</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-semibold mb-3 text-sm">Support</h3>
+      <ul class="text-sm space-y-2 text-white/80">
+        <li class="hover:text-white cursor-pointer">Contact</li>
+        <li class="hover:text-white cursor-pointer">Privacy Policy</li>
+        <li class="hover:text-white cursor-pointer">Returns</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-semibold mb-3 text-sm">Follow Us</h3>
+      <div class="flex gap-3">
+        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center cursor-pointer hover:bg-white/30 transition-colors">
+          <svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+        </div>
+        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center cursor-pointer hover:bg-white/30 transition-colors">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="max-w-[1400px] mx-auto px-4 lg:px-8 mt-8 pt-5 border-t border-white/20 text-center text-xs text-white/60">
+    © 2025 Glowify. All rights reserved.
+  </div>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="tdot"></div>
+  <span id="toastMsg">Added to cart!</span>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════ -->
+<script>
+// ── PRODUCT DATA ──────────────────────────────────────────────────────────────
+const PRODUCTS = [
+  // Eye Makeup
+  { id:1,  brand:'PLIX',           name:'PLIX Watermelon Hydrogel Under Eye Patches',       category:'eye-makeup', price:749,  rating:4.8, reviews:214, discount:'10-20%', priceGroup:'500-999', img:'images/shopping.webp' },
+  { id:2,  brand:'Lakme',          name:'Lakme Eye Makeup Set',                              category:'eye-makeup', price:799,  rating:4.7, reviews:189, discount:'N/A',    priceGroup:'500-999', img:'images/shopping (1).webp' },
+  { id:3,  brand:'Lakme',          name:'Minimalist Eye Cream',                              category:'eye-makeup', price:749,  rating:4.9, reviews:302, discount:'20-50%', priceGroup:'500-999', img:'images/shopping (2).webp' },
+  { id:4,  brand:'Mars',           name:'Professional Waterproof HD Long Lasting Mascara',   category:'eye-makeup', price:799,  rating:4.6, reviews:165, discount:'10-20%', priceGroup:'500-999', img:'images/shopping (3).webp' },
+  // Lipsticks
+  { id:5,  brand:'Nykaa',          name:'Nykaa Matte to Last Liquid Lipstick',               category:'lipstick',   price:349,  rating:4.7, reviews:537, discount:'20-50%', priceGroup:'0-499',   img:'images/shopping (6).webp' },
+  { id:6,  brand:'Mars',           name:'Mars Soft Matte Lipstick Collection',               category:'lipstick',   price:299,  rating:4.5, reviews:210, discount:'10-20%', priceGroup:'0-499',   img:'images/shopping (7).webp' },
+  { id:7,  brand:'Lakme',          name:'Lakme 9 to 5 Primer + Matte Lipstick',              category:'lipstick',   price:399,  rating:4.6, reviews:319, discount:'N/A',    priceGroup:'0-499',   img:'images/shopping (8).webp' },
+  // Skincare
+  { id:8,  brand:'PLIX',           name:'PLIX Vitamin C Brightening Face Serum',             category:'skincare',   price:599,  rating:4.8, reviews:284, discount:'20-50%', priceGroup:'500-999', img:'images/shopping (9).webp' },
+  { id:9,  brand:'Nykaa',          name:'Nykaa Naturals Rose Water Face Mist',               category:'skincare',   price:249,  rating:4.4, reviews:156, discount:'10-20%', priceGroup:'0-499',   img:'images/shopping (10).webp' },
+  // Palettes / Eye Makeup
+  { id:10, brand:'Velvet Intense', name:'Velvet Glow Eyeshadow Palette – Nude Edition',      category:'eye-makeup', price:1099, rating:4.9, reviews:88,  discount:'N/A',    priceGroup:'1000+',   img:'images/shopping (11).webp' },
+  { id:11, brand:'Mars',           name:'Mars 12-Shade Pro Eyeshadow Palette',               category:'eye-makeup', price:899,  rating:4.6, reviews:143, discount:'50%+',   priceGroup:'500-999', img:'images/shopping (12).webp' },
+  { id:12, brand:'Nykaa',          name:'Nykaa Eyes On Me! 10-in-1 Eyeshadow Palette',       category:'eye-makeup', price:799,  rating:4.8, reviews:421, discount:'50%+',   priceGroup:'500-999', img:'images/shopping (5).webp' },
+  // Fragrance / Hair Care / Nails — placeholder entries
+  { id:13, brand:'Velvet Intense', name:'Velvet Rose Eau De Parfum 50ml',                   category:'fragrance',  price:1299, rating:4.7, reviews:92,  discount:'N/A',    priceGroup:'1000+',   img:'images/shopping (4).webp' },
+];
+
+// ── FILTER GROUPS (matches Figma sidebar: Brand, Color, Discount, Price) ─────
+const FILTER_GROUPS = [
+  { key:'brand', label:'Brand', field:'brand',
+    opts:['PLIX','Lakme','Mars','Nykaa','Velvet Intense'] },
+  { key:'color', label:'Color', field:'color',
+    opts:[{l:'Classic Red',v:'Classic Red'},{l:'Baby Pink',v:'Baby Pink'},{l:'Wine Red',v:'Wine Red'},{l:'Nude',v:'Nude'}] },
+  { key:'discount', label:'Discount', field:'discount',
+    opts:['10-20%','20-50%','50%+'] },
+  { key:'priceGroup', label:'Price', field:'priceGroup',
+    opts:[{l:'₹0 – ₹499',v:'0-499'},{l:'₹500 – ₹999',v:'500-999'},{l:'₹1000+',v:'1000+'}] },
+];
+
+const CAT_LABELS = {
+  all:'All Products', 'eye-makeup':'Eye Makeup', fragrance:'Fragrance',
+  'hair-care':'Hair Care', lipstick:'Lipsticks', nails:'Nails', skincare:'Skincare',
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let selCat   = 'all';
+let selSort  = 'recommended';
+let filters  = {};
+FILTER_GROUPS.forEach(g => filters[g.key] = new Set());
+
+// ── BUILD FILTER HTML ─────────────────────────────────────────────────────────
+function buildFilterHTML(pfx) {
+  return FILTER_GROUPS.map(g => {
+    const rows = g.opts.map(o => {
+      const v = typeof o === 'string' ? o : o.v;
+      const l = typeof o === 'string' ? o : o.l;
+      return `<label class="flex items-center gap-2.5 text-sm py-0.5 cursor-pointer hover:text-[#E91E8C] transition-colors">
+        <input type="checkbox" class="accent-[#E91E8C] w-4 h-4 cursor-pointer fcb"
+          data-grp="${g.key}" value="${v}" onchange="onCB(this)">
+        <span>${l}</span>
+      </label>`;
+    }).join('');
+    return `<div class="mb-2">
+      <!-- Figma-style accordion row: label left, chevron right, full-width border -->
+      <div class="acc-row open flex justify-between items-center py-3 border-b border-gray-100 cursor-pointer select-none" onclick="toggleAcc(this)">
+        <span class="text-sm font-medium text-gray-800">${g.label}</span>
+        <svg class="acc-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="acc-body pt-1 pb-2 flex flex-col gap-0.5">${rows}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderFilters() {
+  document.getElementById('sidebarFilters').innerHTML  = buildFilterHTML('sb');
+  document.getElementById('drawerFilters').innerHTML   = buildFilterHTML('dr');
+}
+
+function toggleAcc(row) {
+  row.classList.toggle('open');
+  row.nextElementSibling.classList.toggle('closed');
+}
+
+function onCB(cb) {
+  const grp = cb.dataset.grp, val = cb.value;
+  document.querySelectorAll(`.fcb[data-grp="${grp}"][value="${val}"]`).forEach(el => el.checked = cb.checked);
+  cb.checked ? filters[grp].add(val) : filters[grp].delete(val);
+  run();
+  renderChips();
+}
+
+function clearAll() {
+  FILTER_GROUPS.forEach(g => filters[g.key] = new Set());
+  document.querySelectorAll('.fcb').forEach(cb => cb.checked = false);
+  run();
+  renderChips();
+}
+
+// ── CHIPS ─────────────────────────────────────────────────────────────────────
+function renderChips() {
+  const bar = document.getElementById('chipBar');
+  const chips = [];
+  FILTER_GROUPS.forEach(g => {
+    filters[g.key].forEach(v => {
+      const lbl = g.opts.find(o => (typeof o === 'string' ? o : o.v) === v);
+      const display = typeof lbl === 'string' ? lbl : (lbl?.l || v);
+      chips.push(`<button onclick="removeFilter('${g.key}','${v}')" class="chip cursor-pointer hover:bg-[#E91E8C] hover:text-white transition-colors">
+        ${display}
+        <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>`);
+    });
+  });
+  if (chips.length) {
+    bar.innerHTML = chips.join('') + `<button onclick="clearAll()" class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-all cursor-pointer">Clear all</button>`;
+    bar.classList.remove('hidden'); bar.classList.add('flex');
+  } else {
+    bar.classList.add('hidden'); bar.classList.remove('flex');
+  }
+}
+
+function removeFilter(grp, val) {
+  filters[grp].delete(val);
+  document.querySelectorAll(`.fcb[data-grp="${grp}"][value="${val}"]`).forEach(cb => cb.checked = false);
+  run(); renderChips();
+}
+
+// ── SORT ──────────────────────────────────────────────────────────────────────
+const SORT_LABELS_MAP = { recommended:'Sort By', 'top-rated':'Top Rated', 'low-high':'Price: Low–High', 'high-low':'Price: High–Low', offers:'Best Offers' };
+function doSort(s) {
+  selSort = s;
+  document.getElementById('sortLabel').textContent = SORT_LABELS_MAP[s] || 'Sort By';
+  document.querySelectorAll('.sort-wrap').forEach(w => w.classList.remove('open'));
+  run();
+}
+function sortArr(arr) {
+  switch (selSort) {
+    case 'low-high':   return [...arr].sort((a,b)=>a.price-b.price);
+    case 'high-low':   return [...arr].sort((a,b)=>b.price-a.price);
+    case 'top-rated':  return [...arr].sort((a,b)=>b.rating-a.rating);
+    case 'offers':     return [...arr].sort((a,b)=>{
+      const ao=a.discount&&a.discount!=='N/A', bo=b.discount&&b.discount!=='N/A';
+      return ao===bo?0:ao?-1:1;
+    });
+    default: return arr;
+  }
+}
+
+// ── CATEGORY ─────────────────────────────────────────────────────────────────
+function setCategory(cat) {
+  selCat = cat;
+  // Update pills
+  document.querySelectorAll('.cpill').forEach(p => p.classList.toggle('active', p.dataset.cat === cat));
+  // Update dropdown items
+  document.querySelectorAll('.cat-item').forEach(i => i.classList.toggle('active', i.dataset.cat === cat));
+  document.getElementById('pageTitle').textContent = CAT_LABELS[cat] || 'Products';
+  run();
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+function getSearch() {
+  return (document.getElementById('searchInput')?.value || document.getElementById('mobileSearchInput')?.value || '').toLowerCase().trim();
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'searchInput' || e.target.id === 'mobileSearchInput') run();
+});
+
+// ── MAIN FILTER + RENDER ──────────────────────────────────────────────────────
+function run() {
+  const q = getSearch();
+  let list = PRODUCTS.filter(p => {
+    if (selCat !== 'all' && p.category !== selCat) return false;
+    if (q && !p.name.toLowerCase().includes(q) && !p.brand.toLowerCase().includes(q)) return false;
+    for (const g of FILTER_GROUPS) {
+      const s = filters[g.key];
+      if (!s.size) continue;
+      if (!s.has(p[g.field])) return false;
+    }
+    return true;
+  });
+  list = sortArr(list);
+  renderProducts(list);
+  document.getElementById('countLabel').textContent = `Showing ${list.length} product${list.length!==1?'s':''}`;
+}
+
+// ── RENDER PRODUCTS ───────────────────────────────────────────────────────────
+function renderProducts(list) {
+  const grid  = document.getElementById('productGrid');
+  const empty = document.getElementById('emptyState');
+  if (!list.length) { grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  grid.innerHTML = list.map(p => {
+    const disc = p.discount && p.discount!=='N/A'
+      ? `<span class="absolute top-2.5 left-2.5 bg-[#E91E8C] text-white text-[9px] font-bold px-2 py-0.5 rounded-full z-10">${p.discount}</span>` : '';
+    const nm = p.name.replace(/'/g,"\\'");
+    return `
+<div class="product-card bg-white rounded-2xl border border-gray-100 shadow-card overflow-hidden cursor-pointer
+  hover:-translate-y-1.5 hover:shadow-hover hover:border-pink-light transition-all duration-300 relative">
+
+  <!-- Image area -->
+  <div class="relative overflow-hidden bg-gradient-to-br from-[#FFF5FA] to-[#FFE8F5]
+    h-[150px] sm:h-[185px] lg:h-[215px] flex items-center justify-center">
+    ${disc}
+    <img src="${p.img}" alt="${p.name}"
+      class="pimg w-[100px] h-[115px] sm:w-[125px] sm:h-[145px] lg:w-[140px] lg:h-[160px] object-contain select-none">
+    <div class="img-overlay absolute inset-0 bg-[rgba(233,30,140,0.06)] opacity-0 flex items-center justify-center">
+      <span class="quick-view bg-white/90 text-[#E91E8C] text-xs font-semibold px-4 py-1.5 rounded-full border border-[#E91E8C]">Quick View</span>
+    </div>
+    <button class="wish-btn absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white border border-gray-200
+      flex items-center justify-center hover:border-[#E91E8C] hover:bg-pink-pale transition-all z-10"
+      onclick="toggleWish(this)">
+      <svg width="13" height="13" fill="none" stroke="#bbb" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Info area -->
+  <div class="p-3 lg:p-4">
+    <div class="text-[10px] lg:text-[11px] font-bold uppercase tracking-wide text-[#E91E8C] mb-0.5">${p.brand}</div>
+    <div class="text-[11px] lg:text-[13px] font-medium text-gray-700 mb-1.5 leading-snug line-clamp-2 min-h-[32px] lg:min-h-[38px]">${p.name}</div>
+    <div class="flex items-center gap-1 text-[10px] mb-1.5">
+      <span class="text-amber-400">⭐</span>
+      <span class="font-semibold text-gray-700">${p.rating}</span>
+      <span class="text-gray-400">(${p.reviews} Reviews)</span>
+    </div>
+    <div class="text-sm lg:text-[15px] font-bold text-dark mb-2.5">Price: ₹${p.price}</div>
+    <!-- Actions: matches Figma exactly — wide pink button + round heart -->
+    <div class="flex items-center gap-2">
+      <button class="add-btn flex-1 bg-[#E91E8C] text-white rounded-xl py-2 lg:py-2.5
+        text-[11px] lg:text-[13px] font-semibold hover:bg-[#c91579] hover:-translate-y-px
+        hover:shadow-[0_4px_14px_rgba(233,30,140,0.4)] active:translate-y-0 transition-all"
+        onclick="addCart(this,'${nm}')">Add to cart</button>
+      <button class="w-9 h-9 shrink-0 rounded-full border-2 border-[#E91E8C] bg-pink-pale
+        flex items-center justify-center hover:bg-[#E91E8C] group transition-all wish-btn"
+        onclick="toggleWish(this)">
+        <svg width="14" height="14" fill="#E91E8C" stroke="#E91E8C" stroke-width="1.5"
+          class="group-hover:fill-white group-hover:stroke-white transition-colors"
+          viewBox="0 0 24 24">
+          <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>`;
+  }).join('');
+}
+
+// ── CART & WISH ───────────────────────────────────────────────────────────────
+let cartN = 3;
+function addCart(btn, name) {
+  btn.textContent = '✓ Added'; btn.classList.add('added');
+  cartN++;
+  document.querySelectorAll('.badge').forEach(b => b.textContent = cartN);
+  showToast(name + ' added to cart!');
+  setTimeout(() => { btn.textContent = 'Add to cart'; btn.classList.remove('added'); }, 2200);
+}
+function toggleWish(btn) { btn.classList.toggle('active'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ── MOBILE UI ─────────────────────────────────────────────────────────────────
+function toggleNav() { document.getElementById('mobileNav').classList.toggle('hidden'); document.getElementById('mobileNav').classList.toggle('flex'); }
+function closeNav()  { document.getElementById('mobileNav').classList.add('hidden'); document.getElementById('mobileNav').classList.remove('flex'); }
+function toggleMobileSearch() { document.getElementById('mobileSearch').classList.toggle('hidden'); }
+function toggleMobileShop() {
+  const b = document.getElementById('mShopBody'), c = document.getElementById('mShopChev');
+  const open = !b.classList.contains('hidden');
+  b.classList.toggle('hidden'); c.style.transform = open ? '' : 'rotate(180deg)';
+}
+function openDrawer()  { document.getElementById('filterDrawer').classList.add('open'); document.getElementById('dOverlay').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeDrawer() { document.getElementById('filterDrawer').classList.remove('open'); document.getElementById('dOverlay').classList.remove('open'); document.body.style.overflow=''; }
+
+// Close sort on outside click
+document.addEventListener('click', e => {
+  document.querySelectorAll('.sort-wrap.open').forEach(w => { if (!w.contains(e.target)) w.classList.remove('open'); });
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderFilters();
+run();
+</script>
+</body>
+</html>
